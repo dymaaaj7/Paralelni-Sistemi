@@ -6,12 +6,11 @@
 
 #include <stdio.h>
 
-#define N 8 // dimenzija kvadratne matrice
-#define BLOCK_DIM 4 // na slajdovima 32 (tajl = ceo blok niti)
+#define N 8          // dimenzija kvadratne matrice
+#define BLOCK_DIM 4  // na slajdovima 32 (tajl = ceo blok niti)
 
 // GLOBAL — kernel: blok obrađuje jedan tajl matrice
-__global__ void transpose(float *odata, float *idata, int width, int height)
-{
+__global__ void transpose(float* odata, float* idata, int width, int height) {
     // BLOCK_DIM+1 = PADDING: kolone više nisu poravnate na 32
     __shared__ float block[BLOCK_DIM][BLOCK_DIM + 1];
 
@@ -22,25 +21,25 @@ __global__ void transpose(float *odata, float *idata, int width, int height)
         unsigned int index_in = yIndex * width + xIndex;
         block[threadIdx.y][threadIdx.x] = idata[index_in];
     }
-    __syncthreads(); // svi moraju završiti učitavanje pre upisa
+    __syncthreads();  // svi moraju završiti učitavanje pre upisa
 
     // 2) upis transponovanog tajla (blockIdx.x i blockIdx.y ZAMENJENI!)
     xIndex = blockIdx.y * BLOCK_DIM + threadIdx.x;
     yIndex = blockIdx.x * BLOCK_DIM + threadIdx.y;
     if ((xIndex < height) && (yIndex < width)) {
         unsigned int index_out = yIndex * height + xIndex;
-        odata[index_out] = block[threadIdx.x][threadIdx.y]; // čitanje po koloni
+        odata[index_out] =
+            block[threadIdx.x][threadIdx.y];  // čitanje po koloni
     }
 }
 
 // HOST — priprema i pokretanje GPU posla
-__host__ void transpose_on_device(float *h_in, float *h_out)
-{
+__host__ void transpose_on_device(float* h_in, float* h_out) {
     int size = N * N * sizeof(float);
     float *d_in, *d_out;
 
-    cudaMalloc((void **)&d_in, size);
-    cudaMalloc((void **)&d_out, size);
+    cudaMalloc((void**)&d_in, size);
+    cudaMalloc((void**)&d_out, size);
     cudaMemcpy(d_in, h_in, size, cudaMemcpyHostToDevice);
 
     dim3 block(BLOCK_DIM, BLOCK_DIM);
@@ -52,27 +51,23 @@ __host__ void transpose_on_device(float *h_in, float *h_out)
     cudaFree(d_out);
 }
 
-int main()
-{
+int main() {
     float in[N][N];
     float out[N][N];
 
     for (int y = 0; y < N; y++)
-        for (int x = 0; x < N; x++)
-            in[y][x] = y * N + x;
+        for (int x = 0; x < N; x++) in[y][x] = y * N + x;
 
-    transpose_on_device((float *)in, (float *)out);
+    transpose_on_device((float*)in, (float*)out);
 
     printf("Ulaz:\n");
     for (int y = 0; y < N; y++) {
-        for (int x = 0; x < N; x++)
-            printf("%4.0f", in[y][x]);
+        for (int x = 0; x < N; x++) printf("%4.0f", in[y][x]);
         printf("\n");
     }
     printf("Transponovano:\n");
     for (int y = 0; y < N; y++) {
-        for (int x = 0; x < N; x++)
-            printf("%4.0f", out[y][x]);
+        for (int x = 0; x < N; x++) printf("%4.0f", out[y][x]);
         printf("\n");
     }
     return 0;
