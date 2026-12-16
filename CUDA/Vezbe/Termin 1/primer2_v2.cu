@@ -1,29 +1,26 @@
-#include <stdio.h>
 #include <book.h>
+#include <stdio.h>
 #define N 10
 
-__global__ void add(int *a, int *b, int *c)
-{
+__global__ void add(int* a, int* b, int* c) {
     // Obrada podataka sa tid indeksom
     int tid = threadIdx.x;
     c[tid] = a[tid] + b[tid];
 }
 
-int main(void)
-{
+int main(void) {
     int a[N];
     int b[N];
     int c[N];
-    int *dev_a;
-    int *dev_b;
-    int *dev_c;
+    int* dev_a;
+    int* dev_b;
+    int* dev_c;
     // alokacija memorije na GPU
-    HANDLE_ERROR(cudaMalloc((void **)&dev_a, N * sizeof(int)));
-    HANDLE_ERROR(cudaMalloc((void **)&dev_b, N * sizeof(int)));
-    HANDLE_ERROR(cudaMalloc((void **)&dev_c, N * sizeof(int)));
+    HANDLE_ERROR(cudaMalloc((void**)&dev_a, N * sizeof(int)));
+    HANDLE_ERROR(cudaMalloc((void**)&dev_b, N * sizeof(int)));
+    HANDLE_ERROR(cudaMalloc((void**)&dev_c, N * sizeof(int)));
     // inicijalizacija nizova a i b, na CPU
-    for (int i = 0; i < N; i++)
-    {
+    for (int i = 0; i < N; i++) {
         a[i] = -i;
         b[i] = i * i;
     }
@@ -34,8 +31,7 @@ int main(void)
     // kopiranje niza c sa GPU na CPU
     HANDLE_ERROR(cudaMemcpy(c, dev_c, N * sizeof(int), cudaMemcpyDeviceToHost));
     // prikaz rezultata
-    for (int i = 0; i < N; i++)
-    {
+    for (int i = 0; i < N; i++) {
         printf("%d + %d = %d\n", a[i], b[i], c[i]);
     }
     // oslobađanje GPU memorije
